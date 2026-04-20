@@ -4,7 +4,7 @@ namespace CleanArchitecture.Application.DTOs;
 
 public class EnrollmentDto
 {
-    public int StudentId { get; set; }
+    public string StudentId { get; set; } = string.Empty;
     public string StudentName { get; set; } = string.Empty;
     public int CourseId { get; set; }
     public string CourseName { get; set; } = string.Empty;
@@ -14,8 +14,10 @@ public class EnrollmentDto
 
 public class CreateEnrollmentDto
 {
-    public int StudentId { get; set; }
     public int CourseId { get; set; }
-    public DateTime EnrollmentDate { get; set; }
-    public EnrollmentStatus Status { get; set; } = EnrollmentStatus.Enrolled;
+}
+
+public class UpdateEnrollmentStatusDto
+{
+    public EnrollmentStatus Status { get; set; }
 }

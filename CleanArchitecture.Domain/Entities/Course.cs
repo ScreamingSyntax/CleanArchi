@@ -17,5 +17,11 @@ public class Course
 
     public CourseLevel Level { get; set; } = CourseLevel.Beginner;
 
-    public ICollection<StudentCourse> StudentCourses { get; set; } = [];
+    [MaxLength(1000)]
+    public string Description { get; set; } = string.Empty;
+
+    public string? InstructorId { get; set; }
+    public ApplicationUser? Instructor { get; set; }
+
+    public ICollection<Enrollment> Enrollments { get; set; } = [];
 }

@@ -1,63 +1,98 @@
 using CleanArchitecture.Application.DTOs;
+using CleanArchitecture.Application.Exceptions;
 using CleanArchitecture.Application.Interfaces;
 using CleanArchitecture.Domain.Entities;
 
 namespace CleanArchitecture.Application.Services;
 
-public class EnrollmentService(IEnrollmentRepository repository) : IEnrollmentService
+public class EnrollmentService(
+    IEnrollmentRepository repository,
+    ICourseRepository courseRepository,
+    ICurrentUserService currentUser) : IEnrollmentService
 {
     public async Task<IEnumerable<EnrollmentDto>> GetAllAsync()
     {
-        var enrollments = await repository.FindAllAsync();
+        var enrollments = await repository.GetAllWithDetailsAsync();
         return enrollments.Select(MapToDto);
     }
 
-    public async Task<IEnumerable<EnrollmentDto>> GetByStudentIdAsync(int studentId)
+    public async Task<IEnumerable<EnrollmentDto>> GetMyEnrollmentsAsync()
     {
-        var enrollments = await repository.GetByStudentIdAsync(studentId);
+        var userId = currentUser.UserId
+            ?? throw new UnauthorizedException("User is not authenticated.");
+        var enrollments = await repository.GetByStudentIdAsync(userId);
         return enrollments.Select(MapToDto);
     }
 
     public async Task<IEnumerable<EnrollmentDto>> GetByCourseIdAsync(int courseId)
     {
+        var course = await courseRepository.GetByIdAsync(courseId)
+            ?? throw new NotFoundException($"Course with id {courseId} was not found.");
+
         var enrollments = await repository.GetByCourseIdAsync(courseId);
         return enrollments.Select(MapToDto);
     }
 
-    public async Task<EnrollmentDto> CreateAsync(CreateEnrollmentDto dto)
+    public async Task<EnrollmentDto> EnrollAsync(CreateEnrollmentDto dto)
     {
-        var enrollment = new StudentCourse
+        var studentId = currentUser.UserId
+            ?? throw new UnauthorizedException("User is not authenticated.");
+
+        var course = await courseRepository.GetByIdAsync(dto.CourseId)
+            ?? throw new NotFoundException($"Course with id {dto.CourseId} was not found.");
+
+        var existing = await repository.GetByIdAsync(studentId, dto.CourseId);
+        if (existing is not null)
+            throw new BadRequestException("You are already enrolled in this course.");
+
+        var enrollment = new Enrollment
         {
-            StudentId = dto.StudentId,
+            StudentId = studentId,
             CourseId = dto.CourseId,
-            EnrollmentDate = dto.EnrollmentDate,
-            Status = dto.Status
+            EnrollmentDate = DateTime.UtcNow
         };
 
         repository.Create(enrollment);
         await repository.SaveChangesAsync();
 
-        var created = await repository.GetByIdAsync(dto.StudentId, dto.CourseId);
+        var created = await repository.GetByIdAsync(studentId, dto.CourseId);
         return MapToDto(created!);
     }
 
-    public async Task<bool> DeleteAsync(int studentId, int courseId)
+    public async Task<EnrollmentDto> UpdateStatusAsync(int courseId, UpdateEnrollmentStatusDto dto)
     {
-        var enrollment = await repository.GetByIdAsync(studentId, courseId);
-        if (enrollment is null) return false;
+        var studentId = currentUser.UserId
+            ?? throw new UnauthorizedException("User is not authenticated.");
+
+        var enrollment = await repository.GetByIdAsync(studentId, courseId)
+            ?? throw new NotFoundException("Enrollment was not found.");
+
+        enrollment.Status = dto.Status;
+        repository.Update(enrollment);
+        await repository.SaveChangesAsync();
+
+        return MapToDto(enrollment);
+    }
+
+    public async Task UnenrollAsync(int courseId)
+    {
+        var studentId = currentUser.UserId
+            ?? throw new UnauthorizedException("User is not authenticated.");
+
+        var enrollment = await repository.GetByIdAsync(studentId, courseId)
+            ?? throw new NotFoundException("Enrollment was not found.");
 
         repository.Delete(enrollment);
         await repository.SaveChangesAsync();
-        return true;
     }
 
-    private static EnrollmentDto MapToDto(StudentCourse sc) => new()
+    private static EnrollmentDto MapToDto(Enrollment e) => new()
     {
-        StudentId = sc.StudentId,
-        StudentName = sc.Student.Name,
-        CourseId = sc.CourseId,
-        CourseName = sc.Course.CourseName,
-        EnrollmentDate = sc.EnrollmentDate,
-        Status = sc.Status
+        StudentId = e.StudentId,
+        StudentName = e.Student?.FullName ?? string.Empty,
+        CourseId = e.CourseId,
+        CourseName = e.Course?.CourseName ?? string.Empty,
+        EnrollmentDate = e.EnrollmentDate,
+        Status = e.Status
     };
 }

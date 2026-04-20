@@ -5,8 +5,9 @@ namespace CleanArchitecture.Application.Interfaces;
 public interface ICourseService
 {
     Task<IEnumerable<CourseDto>> GetAllAsync();
-    Task<CourseDto?> GetByIdAsync(int id);
+    Task<CourseDto> GetByIdAsync(int id);
+    Task<IEnumerable<CourseDto>> GetMyCoursesAsync();
     Task<CourseDto> CreateAsync(CreateCourseDto dto);
-    Task<CourseDto?> UpdateAsync(int id, UpdateCourseDto dto);
-    Task<bool> DeleteAsync(int id);
+    Task<CourseDto> UpdateAsync(int id, UpdateCourseDto dto);
+    Task DeleteAsync(int id);
 }

@@ -2,9 +2,10 @@ using CleanArchitecture.Domain.Entities;
 
 namespace CleanArchitecture.Application.Interfaces;
 
-public interface IEnrollmentRepository : IRepositoryBase<StudentCourse>
+public interface IEnrollmentRepository : IRepositoryBase<Enrollment>
 {
-    Task<StudentCourse?> GetByIdAsync(int studentId, int courseId);
-    Task<IEnumerable<StudentCourse>> GetByStudentIdAsync(int studentId);
-    Task<IEnumerable<StudentCourse>> GetByCourseIdAsync(int courseId);
+    Task<Enrollment?> GetByIdAsync(string studentId, int courseId);
+    Task<IEnumerable<Enrollment>> GetByStudentIdAsync(string studentId);
+    Task<IEnumerable<Enrollment>> GetByCourseIdAsync(int courseId);
+    Task<IEnumerable<Enrollment>> GetAllWithDetailsAsync();
 }

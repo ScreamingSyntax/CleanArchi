@@ -6,23 +6,29 @@ using Microsoft.EntityFrameworkCore;
 namespace CleanArchitecture.Infrastructure.Repositories;
 
 public class EnrollmentRepository(AppDbContext context)
-    : RepositoryBase<StudentCourse>(context), IEnrollmentRepository
+    : RepositoryBase<Enrollment>(context), IEnrollmentRepository
 {
-    public async Task<StudentCourse?> GetByIdAsync(int studentId, int courseId) =>
-        await FindByCondition(sc => sc.StudentId == studentId && sc.CourseId == courseId)
-            .Include(sc => sc.Student)
-            .Include(sc => sc.Course)
+    public async Task<Enrollment?> GetByIdAsync(string studentId, int courseId) =>
+        await FindByCondition(e => e.StudentId == studentId && e.CourseId == courseId)
+            .Include(e => e.Student)
+            .Include(e => e.Course)
             .FirstOrDefaultAsync();
 
-    public async Task<IEnumerable<StudentCourse>> GetByStudentIdAsync(int studentId) =>
-        await FindByCondition(sc => sc.StudentId == studentId)
-            .Include(sc => sc.Student)
-            .Include(sc => sc.Course)
+    public async Task<IEnumerable<Enrollment>> GetByStudentIdAsync(string studentId) =>
+        await FindByCondition(e => e.StudentId == studentId)
+            .Include(e => e.Student)
+            .Include(e => e.Course)
             .ToListAsync();
 
-    public async Task<IEnumerable<StudentCourse>> GetByCourseIdAsync(int courseId) =>
-        await FindByCondition(sc => sc.CourseId == courseId)
-            .Include(sc => sc.Student)
-            .Include(sc => sc.Course)
+    public async Task<IEnumerable<Enrollment>> GetByCourseIdAsync(int courseId) =>
+        await FindByCondition(e => e.CourseId == courseId)
+            .Include(e => e.Student)
+            .Include(e => e.Course)
+            .ToListAsync();
+
+    public async Task<IEnumerable<Enrollment>> GetAllWithDetailsAsync() =>
+        await FindAll()
+            .Include(e => e.Student)
+            .Include(e => e.Course)
             .ToListAsync();
 }

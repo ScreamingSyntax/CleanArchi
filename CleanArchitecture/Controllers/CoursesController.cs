@@ -1,14 +1,18 @@
 using CleanArchitecture.Application.DTOs;
 using CleanArchitecture.Application.Interfaces;
+using CleanArchitecture.Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArchitecture.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class CoursesController(ICourseService courseService) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Instructor},{Roles.Student}")]
     public async Task<IActionResult> GetAll()
     {
         var courses = await courseService.GetAllAsync();
@@ -16,13 +20,23 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Instructor},{Roles.Student}")]
     public async Task<IActionResult> GetById(int id)
     {
         var course = await courseService.GetByIdAsync(id);
-        return course is null ? NotFound() : Ok(course);
+        return Ok(course);
+    }
+
+    [HttpGet("mine")]
+    [Authorize(Roles = Roles.Instructor)]
+    public async Task<IActionResult> GetMine()
+    {
+        var courses = await courseService.GetMyCoursesAsync();
+        return Ok(courses);
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Instructor)]
     public async Task<IActionResult> Create(CreateCourseDto dto)
     {
         var course = await courseService.CreateAsync(dto);
@@ -30,16 +44,18 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Instructor}")]
     public async Task<IActionResult> Update(int id, UpdateCourseDto dto)
     {
         var course = await courseService.UpdateAsync(id, dto);
-        return course is null ? NotFound() : Ok(course);
+        return Ok(course);
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Instructor}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var result = await courseService.DeleteAsync(id);
-        return result ? NoContent() : NotFound();
+        await courseService.DeleteAsync(id);
+        return NoContent();
     }
 }

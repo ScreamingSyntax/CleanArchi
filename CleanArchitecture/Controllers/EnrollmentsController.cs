@@ -1,28 +1,34 @@
 using CleanArchitecture.Application.DTOs;
 using CleanArchitecture.Application.Interfaces;
+using CleanArchitecture.Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanArchitecture.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class EnrollmentsController(IEnrollmentService enrollmentService) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> GetAll()
     {
         var enrollments = await enrollmentService.GetAllAsync();
         return Ok(enrollments);
     }
 
-    [HttpGet("student/{studentId}")]
-    public async Task<IActionResult> GetByStudent(int studentId)
+    [HttpGet("mine")]
+    [Authorize(Roles = Roles.Student)]
+    public async Task<IActionResult> GetMine()
     {
-        var enrollments = await enrollmentService.GetByStudentIdAsync(studentId);
+        var enrollments = await enrollmentService.GetMyEnrollmentsAsync();
         return Ok(enrollments);
     }
 
     [HttpGet("course/{courseId}")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Instructor}")]
     public async Task<IActionResult> GetByCourse(int courseId)
     {
         var enrollments = await enrollmentService.GetByCourseIdAsync(courseId);
@@ -30,16 +36,26 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(CreateEnrollmentDto dto)
+    [Authorize(Roles = Roles.Student)]
+    public async Task<IActionResult> Enroll(CreateEnrollmentDto dto)
     {
-        var enrollment = await enrollmentService.CreateAsync(dto);
+        var enrollment = await enrollmentService.EnrollAsync(dto);
         return Created(string.Empty, enrollment);
     }
 
-    [HttpDelete("{studentId}/{courseId}")]
-    public async Task<IActionResult> Delete(int studentId, int courseId)
+    [HttpPut("{courseId}/status")]
+    [Authorize(Roles = Roles.Student)]
+    public async Task<IActionResult> UpdateStatus(int courseId, UpdateEnrollmentStatusDto dto)
     {
-        var result = await enrollmentService.DeleteAsync(studentId, courseId);
-        return result ? NoContent() : NotFound();
+        var enrollment = await enrollmentService.UpdateStatusAsync(courseId, dto);
+        return Ok(enrollment);
+    }
+
+    [HttpDelete("{courseId}")]
+    [Authorize(Roles = Roles.Student)]
+    public async Task<IActionResult> Unenroll(int courseId)
+    {
+        await enrollmentService.UnenrollAsync(courseId);
+        return NoContent();
     }
 }
